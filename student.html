@@ -130,6 +130,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1a2e;color:#fff;}
     <div class="avatar-grid" id="avatar-grid"></div>
     <div class="err-msg" id="join-err"></div>
     <button class="btn-join" id="btn-join" onclick="joinGame()">Katıl 🚀</button>
+    <div style="font-size:.68rem;color:#555;text-align:center">sürüm 2026-12-20b</div>
   </div>
 </div>
 
@@ -191,7 +192,7 @@ let hasAnswered=false, qStart=0, pendingFeedback=null;
 let timerIv=null, realtimeChannel=null;
 let roomQuestions=null; // Realtime UPDATE yükünde büyük JSONB (questions) gelmeyebilir; katılırken önbelleğe alınır
 // Matching state
-let matchLeftSelected=null, matchPairs={}, matchRightItems=[];
+let matchLeftSelected=null, matchRightSelected=null, matchPairs={}, matchRightItems=[];
 // Ordering state
 let orderItems=[], orderSelected=[];
 
@@ -269,6 +270,10 @@ async function handleRoom(rawRoom){
       showQuestion(room);
     }
   } else if(room.phase==='results'){
+    if(!hasAnswered){
+      if(currentQIdx===room.current_question){ autoSubmitOnTimeout(true); return; }   // süre öğretmende bitti: yapılanı hemen gönder ve sonucu göster
+      showFeedback(false,0,false); return;   // soruyu hiç görmediyse (bağlantı koptuysa) yalnızca süre doldu göster
+    }
     if(pendingFeedback){
       const{isCorrect,earned,partial,timedOut}=pendingFeedback; pendingFeedback=null;
       showFeedback(isCorrect,earned,!timedOut,partial);
@@ -290,12 +295,12 @@ function showQuestion(room){
 
   if(q.type==='matching'){
     // Reset matching state
-    matchLeftSelected=null; matchPairs={};
+    matchLeftSelected=null; matchRightSelected=null; matchPairs={};
     const leftItems=(q.pairs||[]).map(p=>p.l);
     matchRightItems=shuffleNoIdentity((q.pairs||[]).map(p=>p.r));
     grid.className=''; grid.style.display='contents';
     grid.innerHTML=`<div class="matching-ui">
-      <div class="play-hint">Önce <b>soldan</b> bir madde, sonra <b>sağdan</b> eşini seç. Eşleşenler aynı numara ve renkte görünür. Değiştirmek için eşleşmiş maddeye tekrar dokun.</div>
+      <div class="play-hint">Bir maddeye, sonra <b>karşı sütundaki eşine</b> dokun (soldan ya da sağdan başlayabilirsin). Eşleşenler aynı numara ve renkte görünür. Bozmak için eşleşmiş maddeye tekrar dokun.</div>
       <div class="match-cols">
         <div class="match-col">
           <div class="match-col-label">Sol</div>
@@ -367,21 +372,25 @@ function _renderMatch(){
   matchRightItems.forEach((txt,r)=>{
     const el=document.getElementById('mr'+r); if(!el)return;
     const l=rightToLeft[r];
-    el.className='match-item'+(l!==undefined?' paired-'+(l%8):'');
+    el.className='match-item'+(l!==undefined?' paired-'+(l%8):'')+(matchRightSelected===r?' selected':'');
     el.innerHTML=(l!==undefined?`<span class="m-badge">${l+1}</span>`:'')+esc(txt);
   });
 }
+function _leftOfRight(r){ for(const [lk,rv] of Object.entries(matchPairs)) if(rv===r) return +lk; return undefined; }
+function _pair(l,r){ const prev=_leftOfRight(r); if(prev!==undefined) delete matchPairs[prev]; matchPairs[l]=r; }
+// Sıra fark etmez: önce soldan ya da önce sağdan seçilebilir (önceki sürümde sağdan başlanınca çiftler kayıyordu)
 function matchSelectLeft(idx){
   if(hasAnswered)return;
-  if(matchPairs[idx]!==undefined){ delete matchPairs[idx]; matchLeftSelected=null; } // eşleşmişse çöz
+  if(matchRightSelected!==null){ _pair(idx,matchRightSelected); matchRightSelected=null; matchLeftSelected=null; }
+  else if(matchPairs[idx]!==undefined){ delete matchPairs[idx]; matchLeftSelected=null; } // eşleşmişse çöz
   else matchLeftSelected=(matchLeftSelected===idx?null:idx);
   _renderMatch(); _updateMatchSubmit();
 }
 function matchSelectRight(rIdx){
   if(hasAnswered)return;
-  // Bu sağ madde başka bir sola bağlıysa önce çöz
-  for(const [lk,rv] of Object.entries(matchPairs)) if(rv===rIdx) delete matchPairs[lk];
-  if(matchLeftSelected!==null){ matchPairs[matchLeftSelected]=rIdx; matchLeftSelected=null; }
+  if(matchLeftSelected!==null){ _pair(matchLeftSelected,rIdx); matchLeftSelected=null; matchRightSelected=null; }
+  else if(_leftOfRight(rIdx)!==undefined){ delete matchPairs[_leftOfRight(rIdx)]; matchRightSelected=null; } // eşleşmişse çöz
+  else matchRightSelected=(matchRightSelected===rIdx?null:rIdx);
   _renderMatch(); _updateMatchSubmit();
 }
 function _updateMatchSubmit(){
@@ -437,34 +446,38 @@ function startStudentTimer(seconds){
 }
 
 // Süre dolduğunda: eşleştirme/sıralamada yapılmış kısmi cevap varsa onu gönder (kısmi puan alır)
-function autoSubmitOnTimeout(){
+function autoSubmitOnTimeout(showNow=false){
+  if(hasAnswered)return;
+  if(timerIv){clearInterval(timerIv);timerIv=null;}
   const q=currentRoom&&currentRoom.questions?currentRoom.questions[currentQIdx]:null;
-  if(q&&q.type==='matching'&&Object.keys(matchPairs).length){submitMatching();return;}
-  if(q&&q.type==='ordering'&&orderSelected.length){submitOrdering();return;}
-  hasAnswered=true;_recordAnswer('—',false,0);
+  if(q&&q.type==='matching'&&Object.keys(matchPairs).length){submitMatching(showNow);return;}
+  if(q&&q.type==='ordering'&&orderSelected.length){submitOrdering(showNow);return;}
+  hasAnswered=true;_recordAnswer('—',false,0,null,showNow);
 }
 
 // ========== ANSWER ==========
 // partial: eşleştirme/sıralama için {got,total,label} — kısmen doğru cevaplar puanı skora eklenir
-async function _recordAnswer(answerStr,isCorrect,earned,partial=null){
+async function _recordAnswer(answerStr,isCorrect,earned,partial=null,showNow=false){
   const timeTaken=Date.now()-qStart;
+  const qIdx=currentQIdx;
+  if(earned>0) myScore+=earned;
+  myStreak=isCorrect?myStreak+1:0;   // seri sadece tam doğruda devam eder
+  const fbData={isCorrect,earned,partial,timedOut:answerStr==='—'};
+  if(showNow){ pendingFeedback=null; showFeedback(isCorrect,earned,!fbData.timedOut,partial); }
+  else { pendingFeedback=fbData; showScreen('answered'); }
   // Not: supabase-js sorgu nesnelerinde .catch() yok (sadece then) — hata {error} olarak döner
   try{
-    if(earned>0) myScore+=earned;
-    myStreak=isCorrect?myStreak+1:0;   // seri sadece tam doğruda devam eder
     {
       const{error}=await sb.from('participants').update({score:myScore,streak:myStreak}).eq('id',myId);
       if(error)console.error('Puan güncellenemedi',error);
     }
     const{error:aErr}=await sb.from('answers').insert({
-      room_code:roomCode,participant_id:myId,question_index:currentQIdx,
+      room_code:roomCode,participant_id:myId,question_index:qIdx,
       answer:answerStr,is_correct:isCorrect,earned_points:earned,
       time_taken_ms:Math.round(timeTaken)
     });
     if(aErr)console.error('Cevap kaydedilemedi',aErr);
   }catch(e){console.error(e);}
-  pendingFeedback={isCorrect,earned,partial,timedOut:answerStr==='—'};
-  showScreen('answered');
 }
 
 function submitAnswerIdx(i){
@@ -492,7 +505,7 @@ async function submitAnswer(optText,optIdx){
   await _recordAnswer(optText,isCorrect,earned);
 }
 
-async function submitMatching(){
+async function submitMatching(showNow=false){
   if(hasAnswered)return;
   hasAnswered=true;
   if(timerIv){clearInterval(timerIv);timerIv=null;}
@@ -516,10 +529,10 @@ async function submitMatching(){
     const maxP=1000,minP=100;
     earned=Math.round((maxP-(maxP-minP)*Math.min(timeTaken/timeLimit,1))*ratio*Math.min(1+(myStreak*.1),2.0));
   }
-  await _recordAnswer(isCorrect?'✓':'✗',isCorrect,earned,{got:correctCount,total:correctPairs.length,label:'eşleştirme'});
+  await _recordAnswer(isCorrect?'✓':'✗',isCorrect,earned,{got:correctCount,total:correctPairs.length,label:'eşleştirme'},showNow);
 }
 
-async function submitOrdering(){
+async function submitOrdering(showNow=false){
   if(hasAnswered)return;
   hasAnswered=true;
   if(timerIv){clearInterval(timerIv);timerIv=null;}
@@ -539,7 +552,7 @@ async function submitOrdering(){
     const maxP=1000,minP=100;
     earned=Math.round((maxP-(maxP-minP)*Math.min(timeTaken/timeLimit,1))*ratio*Math.min(1+(myStreak*.1),2.0));
   }
-  await _recordAnswer(isCorrect?'✓':'✗',isCorrect,earned,{got:correctPos,total:correctItems.length,label:'sıra'});
+  await _recordAnswer(isCorrect?'✓':'✗',isCorrect,earned,{got:correctPos,total:correctItems.length,label:'sıra'},showNow);
 }
 
 function showFeedback(isCorrect,earned,answered,partial=null){
