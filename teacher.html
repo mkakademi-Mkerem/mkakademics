@@ -229,6 +229,37 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1a2e;color:#fff;m
 .randomize-row{display:flex;align-items:center;gap:10px;margin-top:10px;}
 .randomize-row label{font-size:.82rem;color:#aaa;}
 .q-count-select{background:#0f0f23;border:1px solid #2a2a4a;color:#fff;padding:4px 10px;border-radius:8px;font-size:.82rem;}
+
+/* RAPORLAR */
+.btn-reports{width:100%;padding:10px;background:#0f0f23;border:2px solid #2a2a4a;color:#ddd;border-radius:10px;cursor:pointer;font-size:.9rem;transition:all .2s;}
+.btn-reports:hover{border-color:var(--accent);color:#fff;}
+#screen-reports{background:#1a1a2e;}
+.rep-top{display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:1px solid #2a2a4a;background:var(--card);flex-wrap:wrap;}
+.rep-top h2{font-size:1.2rem;}
+.rep-note{margin-left:auto;font-size:.78rem;color:#888;}
+.rep-body{flex:1;display:flex;min-height:0;}
+.rep-list{width:320px;flex-shrink:0;border-right:1px solid #2a2a4a;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 64px);}
+.rep-item{background:#0f0f23;border:2px solid transparent;border-radius:12px;padding:11px 12px;cursor:pointer;transition:border-color .2s;}
+.rep-item:hover,.rep-item.on{border-color:var(--accent);}
+.rep-item h4{font-size:.88rem;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rep-item p{font-size:.74rem;color:#888;line-height:1.4;}
+.rep-detail{flex:1;overflow-y:auto;padding:20px 24px;max-height:calc(100vh - 64px);}
+.rep-empty{color:#777;font-size:.9rem;padding:20px;text-align:center;line-height:1.5;}
+.rep-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.rep-head h3{font-size:1.25rem;flex:1;min-width:200px;}
+.rep-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.rep-section-title{font-size:.8rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin:20px 0 8px;font-weight:700;}
+.rep-hint{font-size:.76rem;color:#777;margin-top:6px;}
+.rep-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:.82rem;}
+.rep-table th{background:#0f0f23;color:#888;font-weight:600;text-align:left;padding:8px 10px;font-size:.7rem;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;}
+.rep-table td{padding:8px 10px;border-top:1px solid #23234a;vertical-align:top;}
+.rep-table td.num{text-align:right;white-space:nowrap;}
+.rep-table .sub{display:block;color:#888;font-size:.74rem;margin-top:3px;}
+.pct-bar{display:inline-block;width:56px;height:6px;background:#2a2a4a;border-radius:3px;margin-right:6px;vertical-align:middle;overflow:hidden;}
+.pct-bar i{display:block;height:100%;}
+.lvl-zor{color:#f87171;font-weight:700;} .lvl-orta{color:#fbbf24;} .lvl-kolay{color:#4ade80;}
+.report-status{font-size:.85rem;color:#bbb;max-width:620px;text-align:center;line-height:1.5;min-height:1.3em;}
+.link-btn{background:none;border:none;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:inherit;padding:0 2px;}
 </style>
 </head>
 <body>
@@ -245,6 +276,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1a2e;color:#fff;m
       <button onclick="mkLogout()" style="background:none;border:1px solid #3a3a5a;color:#666;padding:3px 10px;border-radius:7px;cursor:pointer;font-size:.75rem;" onmouseover="this.style.color='#e21b3c';this.style.borderColor='#e21b3c'" onmouseout="this.style.color='#666';this.style.borderColor='#3a3a5a'">Çıkış</button>
     </div>
     <button class="btn-new-quiz" onclick="newQuiz()">＋ Yeni Quiz Oluştur</button>
+    <button class="btn-reports" onclick="openReports()">📊 Raporlar</button>
     <div class="sidebar-title">📚 Quiz Kütüphanesi</div>
     <div id="quiz-list"><p style="font-size:.82rem;color:#666">Henüz quiz yok.<br>Yukarıdan yeni quiz oluştur.</p></div>
   </div>
@@ -425,14 +457,29 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1a2e;color:#fff;m
     <div class="lb-header">📋 Tüm Sonuçlar</div>
     <div id="full-lb-list"></div>
   </div>
+  <div class="report-status" id="report-status"></div>
   <div class="podium-actions">
-    <button class="btn-secondary" onclick="downloadCSV()">⬇ CSV İndir</button>
+    <button class="btn-secondary" onclick="downloadCurrentReport()">📊 Excel Raporu İndir</button>
     <button class="btn-primary" onclick="backToSetup()">🔄 Yeni Oyun</button>
+  </div>
+</div>
+
+<!-- ===== RAPORLAR ===== -->
+<div id="screen-reports" class="screen">
+  <div class="rep-top">
+    <button class="btn-secondary" onclick="closeReports()">← Panele dön</button>
+    <h2>📊 Raporlar</h2>
+    <span class="rep-note">Raporlar yalnızca sana (ve yöneticiye) görünür.</span>
+  </div>
+  <div class="rep-body">
+    <div class="rep-list" id="rep-list"></div>
+    <div class="rep-detail" id="rep-detail"></div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
 <script src="config.js"></script>
@@ -464,8 +511,11 @@ async function mkRpc(fn,args={}){
   const{data,error}=await sb.rpc(fn,{p_token:mkSession.token,...args});
   if(error){
     if(/OTURUM_GECERSIZ/.test(error.message||'')){ sessionExpired(); }
-    const msg={YETKI_YOK:'Bu işlem için yetkin yok',BULUNAMADI_VEYA_YETKI_YOK:'Quiz bulunamadı ya da sana ait değil',
-               QUIZ_COK_BUYUK:'Quiz çok büyük',OTURUM_GECERSIZ:'Oturum sona erdi'}[(error.message||'').trim()];
+    const msg={YETKI_YOK:'Bu işlem için yetkin yok',BULUNAMADI_VEYA_YETKI_YOK:'Kayıt bulunamadı ya da sana ait değil',
+               QUIZ_COK_BUYUK:'Quiz çok büyük',RAPOR_COK_BUYUK:'Rapor çok büyük',GECERSIZ_RAPOR:'Rapor verisi geçersiz',
+               GECERSIZ_OYUN:'Oyun kodu geçersiz',OTURUM_GECERSIZ:'Oturum sona erdi'}[(error.message||'').trim()];
+    if(!msg&&/mk_(save|list|get|delete)_report/.test(error.message||''))
+      throw new Error('Rapor fonksiyonları kurulmamış (RAPORLAR.sql çalıştırılmalı)');
     throw new Error(msg||error.message);
   }
   return data;
@@ -1231,6 +1281,7 @@ async function endGame(){
   const{data:lb}=await sb.from('participants').select('*').eq('room_code',currentRoom.code).order('score',{ascending:false});
   renderPodium(lb||[]);
   showScreen('podium');
+  saveGameReport();   // arka planda: raporu hazırla ve hesaba kaydet
 }
 
 function renderPodium(lb){
@@ -1255,12 +1306,261 @@ function renderPodium(lb){
   window._lastResults=lb;
 }
 
-function downloadCSV(){
-  const lb=window._lastResults||[];
-  const rows=[['Sıra','Ad','Puan','Seri'],...lb.map((p,i)=>[i+1,p.name,p.score,p.streak])];
-  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
-  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'})),download:'mkakademics-sonuclar.csv'});
-  a.click();
+// ========== RAPORLAR ==========
+// Oyun bitince: katılımcılar + tüm cevaplar + sorulan sorular tek bir rapor olarak öğretmenin hesabına kaydedilir.
+// (Oyun odaları 24 saat sonra silindiği için rapor, soruların kopyasını da saklar.)
+let lastReport=null, reportsCache=[], openReportCache={};
+
+// PostgREST bir sorguda en fazla ~1000 satır döndürür → sayfalayarak tamamını al
+async function fetchAllRows(table,cols,code){
+  const out=[], PAGE=1000;
+  for(let from=0;;from+=PAGE){
+    const{data,error}=await sb.from(table).select(cols).eq('room_code',code)
+      .order('created_at',{ascending:true}).order('id',{ascending:true}).range(from,from+PAGE-1);
+    if(error) throw error;
+    out.push(...(data||[]));
+    if(!data||data.length<PAGE) break;
+  }
+  return out;
+}
+
+async function collectReport(room){
+  const played=Math.max(0,Math.min(room.questions.length,(room.current_question??-1)+1)); // erken bitirildiyse sadece sorulanlar
+  const questions=room.questions.slice(0,played).map(q=>({...q}));
+  const [ps,ans]=await Promise.all([
+    fetchAllRows('participants','id,name,avatar,score,streak,created_at',room.code),
+    fetchAllRows('answers','id,participant_id,question_index,answer,is_correct,earned_points,time_taken_ms,created_at',room.code),
+  ]);
+  const byP={};
+  ans.forEach(a=>{
+    if(a.question_index<0||a.question_index>=played) return;
+    const m=(byP[a.participant_id]=byP[a.participant_id]||{});
+    if(!(a.question_index in m)) m[a.question_index]={a:a.answer,c:!!a.is_correct,e:a.earned_points||0,t:a.time_taken_ms||0}; // ilk cevap geçerli
+  });
+  const results=ps.map(p=>({name:p.name,avatar:p.avatar||'',score:p.score||0,streak:p.streak||0,
+    answers:questions.map((_,i)=>(byP[p.id]||{})[i]||null)})).sort((a,b)=>b.score-a.score);
+  return {roomCode:room.code,title:(room.settings&&room.settings.title)||'Quiz',playedAt:new Date().toISOString(),questions,results};
+}
+
+function answerStatus(q,a){
+  if(!a||a.a==='—') return 'bos';
+  if(a.c) return 'dogru';
+  if((q.type==='matching'||q.type==='ordering')&&a.e>0) return 'kismen';
+  return 'yanlis';
+}
+function optionLetter(q,text){
+  if(q.type==='tf') return text==='Doğru'?'D':text==='Yanlış'?'Y':'';   // D/Y sorusunda A/B harfi yok
+  if(q.type!=='mc') return '';
+  const i=(q.options||[]).indexOf(text); return i>=0?'ABCD'[i]:'';
+}
+function correctAnswerText(q){
+  if(q.type==='mc') return `${'ABCD'[q.correct]||'?'}) ${(q.options||[])[q.correct]??''}`;
+  if(q.type==='tf') return q.correct===0?'Doğru':'Yanlış';
+  if(q.type==='matching') return (q.pairs||[]).map(p=>`${p.l} → ${p.r}`).join(' | ');
+  if(q.type==='ordering') return (q.items||[]).map((x,i)=>`${i+1}. ${x}`).join(' | ');
+  return '';
+}
+
+// Rapor ham verisinden öğrenci ve soru istatistikleri üretir (ekran ve Excel aynı hesabı kullanır)
+function analyzeReport(rep){
+  const Q=rep.questions||[], R=rep.results||[], n=Q.length, m=R.length;
+  const students=R.map(p=>{
+    const c={dogru:0,kismen:0,yanlis:0,bos:0}; let tS=0,tN=0;
+    Q.forEach((q,i)=>{const a=(p.answers||[])[i], s=answerStatus(q,a); c[s]++; if(s!=='bos'&&a.t>0){tS+=a.t;tN++;}});
+    return {name:p.name,avatar:p.avatar,score:p.score||0,...c,pct:n?c.dogru/n:0,avgTime:tN?tS/tN/1000:null,answers:p.answers||[]};
+  }).sort((a,b)=>b.score-a.score||b.dogru-a.dogru).map((s,i)=>({...s,rank:i+1}));
+  const questions=Q.map((q,i)=>{
+    const c={dogru:0,kismen:0,yanlis:0,bos:0}, wrong={}; let tS=0,tN=0;
+    R.forEach(p=>{const a=(p.answers||[])[i], s=answerStatus(q,a); c[s]++;
+      if(s!=='bos'&&a.t>0){tS+=a.t;tN++;}
+      if(s==='yanlis'&&(q.type==='mc'||q.type==='tf')) wrong[a.a]=(wrong[a.a]||0)+1;});
+    const tw=Object.entries(wrong).sort((x,y)=>y[1]-x[1])[0];
+    const pct=m?c.dogru/m:0;
+    return {no:i+1,type:q.type,text:q.text||'',correctText:correctAnswerText(q),...c,pct,
+      topWrong:tw?{text:tw[0],letter:q.type==='mc'?optionLetter(q,tw[0]):'',count:tw[1]}:null,
+      avgTime:tN?tS/tN/1000:null,
+      level:!m?'':pct>=0.8?'Kolay':pct>=0.5?'Orta':'Zor — tekrar edilmeli'};
+  });
+  const avgPct=students.length?students.reduce((s,x)=>s+x.pct,0)/students.length:0;
+  return {students,questions,n,m,avgPct};
+}
+function reportSummary(rep){
+  const a=analyzeReport(rep), top=a.students[0];
+  return {participants:a.m,questions:a.n,avgPct:Math.round(a.avgPct*100),topName:top?top.name:null,topScore:top?top.score:null};
+}
+
+async function saveGameReport(){
+  const st=document.getElementById('report-status');
+  const setSt=h=>{if(st)st.innerHTML=h;};
+  const retry=' <button class="link-btn" onclick="saveGameReport()">Tekrar dene</button>';
+  if(currentRoom){
+    setSt('⏳ Rapor hazırlanıyor…');
+    try{ lastReport=await collectReport(currentRoom); }
+    catch(e){ console.error(e); setSt('⚠️ Rapor verileri alınamadı: '+esc(e.message||e)+retry); return; }
+  }
+  if(!lastReport) return;
+  if(!lastReport.results.length||!lastReport.questions.length){
+    setSt('ℹ️ Katılımcı ya da sorulan soru olmadığı için rapor kaydedilmedi.'); return;
+  }
+  setSt('⏳ Rapor kaydediliyor…');
+  try{
+    await mkRpc('mk_save_report',{p_room_code:lastReport.roomCode,p_title:lastReport.title,
+      p_questions:lastReport.questions,p_results:lastReport.results,p_summary:reportSummary(lastReport)});
+    reportsCache=[]; openReportCache={};
+    setSt('✅ Rapor kaydedildi. Sol menüdeki <b>📊 Raporlar</b> bölümünden istediğin zaman tekrar açabilirsin.');
+  }catch(e){
+    console.error(e);
+    setSt('⚠️ Rapor kaydedilemedi: '+esc(e.message||e)+retry+'<br><small>Excel raporu yine de indirilebilir.</small>');
+  }
+}
+
+function downloadCurrentReport(){
+  if(!lastReport){ toast('⏳ Rapor henüz hazır değil, birkaç saniye sonra tekrar dene'); return; }
+  exportReportXlsx(lastReport);
+}
+
+// ---- Excel (.xlsx) ----
+function reportFileName(rep){
+  const ds=new Date(rep.playedAt||Date.now()).toISOString().slice(0,10);
+  const t=(rep.title||'quiz').replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'_').slice(0,40)||'quiz';
+  return `rapor_${t}_${ds}`;
+}
+function cellCode(q,a){
+  const s=answerStatus(q,a);
+  if(s==='dogru') return '✓';
+  if(s==='kismen') return '½';
+  if(s==='bos') return '—';
+  const L=optionLetter(q,a.a); return L?'✗ '+L:'✗';
+}
+function exportReportXlsx(rep){
+  const a=analyzeReport(rep);
+  if(!window.XLSX){ exportReportCsv(rep,a); return; }
+  const X=window.XLSX, wb=X.utils.book_new();
+  const pct=v=>({t:'n',v:Math.round(v*1000)/1000,z:'0%'});
+  const sec=v=>v==null?'':Math.round(v*10)/10;
+  // 1) Öğrenci özeti
+  const s1=[['Sıra','Ad','Puan','Doğru','Kısmen doğru','Yanlış','Boş','Başarı %','Ort. cevap süresi (sn)']];
+  a.students.forEach(s=>s1.push([s.rank,s.name,s.score,s.dogru,s.kismen,s.yanlis,s.bos,pct(s.pct),sec(s.avgTime)]));
+  const ws1=X.utils.aoa_to_sheet(s1);
+  ws1['!cols']=[{wch:6},{wch:26},{wch:9},{wch:8},{wch:13},{wch:8},{wch:6},{wch:10},{wch:21}];
+  // 2) Soru analizi
+  const s2=[['No','Tür','Soru','Doğru cevap','Doğru %','Doğru','Kısmen','Yanlış','Boş','En çok seçilen yanlış','Ort. süre (sn)','Değerlendirme']];
+  a.questions.forEach(q=>s2.push([q.no,TYPE_LABEL[q.type]||q.type,q.text,q.correctText,pct(q.pct),q.dogru,q.kismen,q.yanlis,q.bos,
+    q.topWrong?`${q.topWrong.letter?q.topWrong.letter+') ':''}${q.topWrong.text} (${q.topWrong.count} kişi)`:'',sec(q.avgTime),q.level]));
+  const ws2=X.utils.aoa_to_sheet(s2);
+  ws2['!cols']=[{wch:5},{wch:14},{wch:60},{wch:40},{wch:9},{wch:7},{wch:7},{wch:7},{wch:6},{wch:34},{wch:13},{wch:22}];
+  // 3) Öğrenci × soru
+  const s3=[['Ad',...rep.questions.map((_,i)=>'S'+(i+1)),'Puan']];
+  a.students.forEach(s=>s3.push([s.name,...rep.questions.map((q,i)=>cellCode(q,s.answers[i])),s.score]));
+  s3.push([]); s3.push(['Açıklama: ✓ doğru · ½ kısmen doğru · ✗ yanlış (yanındaki harf seçilen şık) · — boş / cevap yok']);
+  const ws3=X.utils.aoa_to_sheet(s3);
+  ws3['!cols']=[{wch:26},...rep.questions.map(()=>({wch:5})),{wch:9}];
+  // 4) Bilgi
+  const s4=[['Quiz',rep.title],['Tarih',new Date(rep.playedAt).toLocaleString('tr-TR')],['Oyun PIN',rep.roomCode],
+    ['Katılımcı',a.m],['Soru sayısı',a.n],['Ortalama başarı',pct(a.avgPct)],[],
+    ['Başarı %','Tam doğru cevap sayısı / soru sayısı. Kısmen doğru eşleştirme-sıralama cevapları ayrı sütunda gösterilir.'],
+    ['Değerlendirme','Doğru oranı %80 ve üstü: Kolay · %50–79: Orta · %50 altı: Zor — tekrar edilmeli']];
+  const ws4=X.utils.aoa_to_sheet(s4); ws4['!cols']=[{wch:18},{wch:90}];
+  X.utils.book_append_sheet(wb,ws1,'Öğrenci Özeti');
+  X.utils.book_append_sheet(wb,ws2,'Soru Analizi');
+  X.utils.book_append_sheet(wb,ws3,'Öğrenci x Soru');
+  X.utils.book_append_sheet(wb,ws4,'Bilgi');
+  X.writeFile(wb,reportFileName(rep)+'.xlsx');
+}
+// Excel kütüphanesi yüklenemezse: Türkçe Excel'in açabileceği noktalı virgüllü CSV
+function exportReportCsv(rep,a){
+  const rows=[['Sıra','Ad','Puan','Doğru','Kısmen','Yanlış','Boş','Başarı %','Ort. süre (sn)']];
+  a.students.forEach(s=>rows.push([s.rank,s.name,s.score,s.dogru,s.kismen,s.yanlis,s.bos,Math.round(s.pct*100),
+    s.avgTime==null?'':String(Math.round(s.avgTime*10)/10).replace('.',',')]));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const el=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'})),download:reportFileName(rep)+'.csv'});
+  el.click();
+  toast('ℹ️ Excel kütüphanesi yüklenemediği için CSV indirildi');
+}
+
+// ---- Raporlar ekranı ----
+function fmtDate(x){ try{ return new Date(x).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'}); }catch{ return ''; } }
+function pctCell(p){
+  const v=Math.round(p*100), col=p>=0.8?'#4ade80':p>=0.5?'#fbbf24':'#f87171';
+  return `<span class="pct-bar"><i style="width:${v}%;background:${col}"></i></span>%${v}`;
+}
+async function openReports(){
+  showScreen('reports');
+  const list=document.getElementById('rep-list'), det=document.getElementById('rep-detail');
+  list.innerHTML='<p class="rep-empty">⏳ Yükleniyor…</p>'; det.innerHTML='';
+  try{ reportsCache=(await mkRpc('mk_list_reports'))||[]; }
+  catch(e){ list.innerHTML=`<p class="rep-empty">❌ Raporlar yüklenemedi:<br>${esc(e.message||e)}</p>`; return; }
+  if(!reportsCache.length){
+    renderReportsList();
+    det.innerHTML='<p class="rep-empty">Henüz kayıtlı rapor yok.<br>Bir oyunu sonuna kadar oynattığında (ya da 🏁 Oyunu Bitir dediğinde) raporu burada görünür.</p>';
+    return;
+  }
+  openReport(reportsCache[0].id);
+}
+function closeReports(){ showScreen('setup'); }
+function renderReportsList(activeId){
+  const list=document.getElementById('rep-list');
+  list.innerHTML=reportsCache.length?reportsCache.map(r=>{
+    const s=r.summary||{};
+    return `<div class="rep-item ${r.id===activeId?'on':''}" onclick="openReport('${r.id}')">
+      <h4>${esc(r.title||'Quiz')}</h4>
+      <p>${fmtDate(r.playedAt)}<br>${s.participants??'?'} kişi · ${s.questions??'?'} soru · ortalama %${s.avgPct??'?'}</p>
+    </div>`;}).join(''):'<p class="rep-empty">Henüz rapor yok.</p>';
+}
+async function openReport(id){
+  renderReportsList(id);
+  const det=document.getElementById('rep-detail');
+  let rep=openReportCache[id];
+  if(!rep){
+    det.innerHTML='<p class="rep-empty">⏳ Rapor açılıyor…</p>';
+    try{ rep=await mkRpc('mk_get_report',{p_id:id}); openReportCache[id]=rep; }
+    catch(e){ det.innerHTML=`<p class="rep-empty">❌ ${esc(e.message||e)}</p>`; return; }
+  }
+  renderReportDetail(rep);
+}
+function renderReportDetail(rep){
+  window._openReport=rep;
+  const a=analyzeReport(rep);
+  const lvlCls=l=>l.startsWith('Zor')?'lvl-zor':l==='Orta'?'lvl-orta':'lvl-kolay';
+  document.getElementById('rep-detail').innerHTML=`
+    <div class="rep-head">
+      <h3>${esc(rep.title||'Quiz')}</h3>
+      <button class="btn-primary" onclick="exportReportXlsx(window._openReport)">⬇ Excel indir</button>
+      <button class="btn-secondary" onclick="deleteReport('${rep.id}')">🗑 Sil</button>
+    </div>
+    <div class="rep-meta">
+      <div class="stat-pill">Tarih: <span>${fmtDate(rep.playedAt)}</span></div>
+      <div class="stat-pill">PIN: <span>${esc(rep.roomCode||'')}</span></div>
+      <div class="stat-pill">Katılımcı: <span>${a.m}</span></div>
+      <div class="stat-pill">Soru: <span>${a.n}</span></div>
+      <div class="stat-pill">Ortalama başarı: <span>%${Math.round(a.avgPct*100)}</span></div>
+    </div>
+    <div class="rep-section-title">Öğrenciler</div>
+    <table class="rep-table"><thead><tr><th>Sıra</th><th>Ad</th><th>Puan</th><th>Doğru</th><th>Kısmen</th><th>Yanlış</th><th>Boş</th><th>Başarı</th><th>Ort. süre</th></tr></thead><tbody>
+      ${a.students.map(s=>`<tr><td class="num">${s.rank}</td><td>${s.avatar?esc(s.avatar)+' ':''}${esc(s.name)}</td><td class="num">${s.score.toLocaleString('tr-TR')}</td>
+        <td class="num">${s.dogru}</td><td class="num">${s.kismen}</td><td class="num">${s.yanlis}</td><td class="num">${s.bos}</td>
+        <td class="num">${pctCell(s.pct)}</td><td class="num">${s.avgTime==null?'—':s.avgTime.toFixed(1)+' sn'}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="rep-section-title">Sorular</div>
+    <table class="rep-table"><thead><tr><th>No</th><th>Soru</th><th>Doğru oranı</th><th>D / K / Y / B</th><th>En çok seçilen yanlış</th><th>Değerlendirme</th></tr></thead><tbody>
+      ${a.questions.map(q=>`<tr><td class="num">${q.no}</td>
+        <td>${esc(q.text)}<span class="sub">${esc(TYPE_LABEL[q.type]||q.type)} · Doğru: ${esc(q.correctText)}</span></td>
+        <td class="num">${pctCell(q.pct)}</td>
+        <td class="num">${q.dogru} / ${q.kismen} / ${q.yanlis} / ${q.bos}</td>
+        <td>${q.topWrong?`${q.topWrong.letter?q.topWrong.letter+') ':''}${esc(q.topWrong.text)} <span class="sub">${q.topWrong.count} kişi</span>`:'—'}</td>
+        <td class="${lvlCls(q.level)}">${esc(q.level)}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="rep-hint">D/K/Y/B: Doğru / Kısmen doğru / Yanlış / Boş. Başarı = tam doğru sayısı ÷ soru sayısı. Kim hangi soruda ne cevap verdi tablosu Excel dosyasındadır.</p>`;
+}
+async function deleteReport(id){
+  const r=reportsCache.find(x=>x.id===id)||openReportCache[id];
+  if(!confirm(`"${(r&&r.title)||'Bu rapor'}" (${fmtDate(r&&r.playedAt)}) kalıcı olarak silinsin mi?`)) return;
+  try{ await mkRpc('mk_delete_report',{p_id:id}); }
+  catch(e){ toast('❌ Silinemedi: '+(e.message||e),6000); return; }
+  reportsCache=reportsCache.filter(x=>x.id!==id); delete openReportCache[id];
+  toast('🗑 Rapor silindi');
+  if(reportsCache.length) openReport(reportsCache[0].id);
+  else { renderReportsList(); document.getElementById('rep-detail').innerHTML='<p class="rep-empty">Kayıtlı rapor kalmadı.</p>'; }
 }
 
 function backToSetup(){
@@ -1577,7 +1877,7 @@ B) Roma İmparatorluğu
 C) Bizans İmparatorluğu
 D) Pers İmparatorluğu
 `;
-  const blob=new Blob(['﻿'+tpl],{type:'text/plain;charset=utf-8'});
+  const blob=new Blob(['\uFEFF'+tpl],{type:'text/plain;charset=utf-8'});
   const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:'mkakademics-soru-sablonu.txt'});
   a.click();
 }
